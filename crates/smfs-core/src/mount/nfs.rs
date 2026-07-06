@@ -63,6 +63,7 @@ fn vfs_err_to_nfsstat3(err: &VfsError) -> nfsstat3 {
         // nfsserve 0.11 doesn't expose NFS3ERR_LOOP; surface as generic I/O.
         VfsError::SymlinkLoop => nfsstat3::NFS3ERR_IO,
         VfsError::NotSupported => nfsstat3::NFS3ERR_NOTSUPP,
+        VfsError::ReadOnly => nfsstat3::NFS3ERR_ROFS,
         VfsError::Io(_) => nfsstat3::NFS3ERR_IO,
     }
 }
@@ -534,8 +535,13 @@ fn nfs_mount_command(port: u16, mountpoint: &Path) -> anyhow::Result<()> {
     use anyhow::Context;
     use std::process::Command;
 
-    let options =
-        format!("locallocks,vers=3,tcp,port={port},mountport={port},soft,timeo=10,retrans=2");
+    // mintfs addition vs upstream smfs: short attribute-cache lifetimes
+    // (acregmin/acregmax). mintfs reports size 0 for not-yet-hydrated files
+    // and corrects it after hydration; a long client-side attribute cache
+    // would keep serving the stale 0 size and suppress READs.
+    let options = format!(
+        "locallocks,vers=3,tcp,port={port},mountport={port},soft,timeo=10,retrans=2,acregmin=1,acregmax=5"
+    );
     let output = Command::new("/sbin/mount_nfs")
         .arg("-o")
         .arg(&options)

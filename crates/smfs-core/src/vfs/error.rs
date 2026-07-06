@@ -63,6 +63,12 @@ pub enum VfsError {
     #[error("operation not supported")]
     NotSupported,
 
+    /// Mutation attempted against a read-only filesystem (maps to `EROFS`).
+    ///
+    /// mintfs addition vs upstream smfs: upstream had no read-only backend.
+    #[error("read-only filesystem")]
+    ReadOnly,
+
     /// Wraps a lower-level I/O error.
     #[error("i/o error: {0}")]
     Io(#[from] std::io::Error),
@@ -88,6 +94,7 @@ impl VfsError {
             Self::InvalidRename => libc::EINVAL,
             Self::SymlinkLoop => libc::ELOOP,
             Self::NotSupported => libc::ENOTSUP,
+            Self::ReadOnly => libc::EROFS,
             Self::Io(_) => libc::EIO,
         }
     }
