@@ -12,7 +12,7 @@ use docfs::ipc::{self, DaemonState, Request};
 use docfs::paths;
 
 #[derive(Parser, Debug)]
-#[command(name = "docfs", version, about = "Mount any Mintlify-hosted docs site as a read-only filesystem")]
+#[command(name = "docfs", version, about = "Mount any docs site publishing llms.txt / llms-full.txt as a read-only filesystem")]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,

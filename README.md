@@ -1,9 +1,10 @@
 # docfs
 
-A read-only, lazily-populated filesystem that mounts **any Mintlify-hosted
-docs site** by its public domain. One mount, one daemon; a domain exists the
-moment someone paths into it and it turns out to be a Mintlify site. There is
-no enumeration of Mintlify customers anywhere.
+A read-only, lazily-populated filesystem that mounts **any docs site that
+publishes [llms.txt / llms-full.txt](https://llmstxt.org) with raw-markdown
+page URLs** — which includes every Mintlify-hosted site — by its public domain.
+One mount, one daemon; a domain exists the moment someone paths into it and
+it turns out to serve llms.txt. There is no enumeration of sites anywhere.
 
 ```console
 $ docfs mount
