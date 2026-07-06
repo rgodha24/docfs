@@ -13,7 +13,7 @@
 //! ```
 //!
 //! Each linked URL is the raw-markdown URL of a page. The set of URLs,
-//! relative to the site root, defines the directory tree mintfs serves.
+//! relative to the site root, defines the directory tree docfs serves.
 
 use crate::names::valid_component;
 

@@ -1,5 +1,5 @@
 # Vendored subset of smfs-core (https://github.com/supermemoryai/smfs), MIT.
-# Contains only the generic pieces mintfs needs: the vfs traits/types and the
+# Contains only the generic pieces docfs needs: the vfs traits/types and the
 # FUSE/NFS mount adapters. The Supermemory API client, cache, sync engine, and
 # daemon plumbing from upstream are NOT included. See the repository README for
 # attribution and the reason this is vendored rather than a crates.io dep

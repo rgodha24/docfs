@@ -31,8 +31,8 @@ pub struct StatusInfo {
     pub mount_path: String,
     pub pid: u32,
     pub uptime_secs: u64,
-    /// True when the default `/Volumes/mintfs` was not creatable and the
-    /// daemon fell back to `/tmp/mintfs`.
+    /// True when the default `/Volumes/docfs` was not creatable and the
+    /// daemon fell back to `/tmp/docfs`.
     pub mountpoint_fallback: bool,
     pub cache_bytes: u64,
     pub db_path: String,

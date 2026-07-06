@@ -20,7 +20,7 @@ async fn main() -> anyhow::Result<()> {
     let fs = Arc::new(MemFs::new());
     // Seed a file: /hello.txt
     let (_attr, handle) = fs.create_file(1, "hello.txt", 0o644, 501, 20).await?;
-    handle.write(0, b"hello from mintfs vendored smfs-core\n").await?;
+    handle.write(0, b"hello from docfs vendored smfs-core\n").await?;
     handle.flush().await?;
 
     let opts = MountOpts::new(mountpoint.clone().into(), MountBackend::default())

@@ -7,7 +7,7 @@
 //! - [`mount`] — FUSE (Linux) and NFSv3-over-localhost (macOS) mount adapters.
 //!
 //! Upstream's Supermemory API client, SQLite cache, sync engine, and daemon
-//! modules are intentionally omitted; mintfs implements its own.
+//! modules are intentionally omitted; docfs implements its own.
 
 #![forbid(unsafe_code)]
 

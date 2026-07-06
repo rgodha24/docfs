@@ -1,5 +1,5 @@
 [package]
-name = "mintfs"
+name = "docfs"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,7 +7,7 @@ license.workspace = true
 description = "Read-only lazy filesystem that mounts any Mintlify-hosted docs site by domain"
 
 [[bin]]
-name = "mintfs"
+name = "docfs"
 path = "src/main.rs"
 
 [dependencies]

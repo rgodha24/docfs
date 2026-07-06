@@ -1,4 +1,4 @@
-# mintfs
+# docfs
 
 A read-only, lazily-populated filesystem that mounts **any Mintlify-hosted
 docs site** by its public domain. One mount, one daemon; a domain exists the
@@ -6,22 +6,22 @@ moment someone paths into it and it turns out to be a Mintlify site. There is
 no enumeration of Mintlify customers anywhere.
 
 ```console
-$ mintfs mount
-mintfs mounted at /tmp/mintfs
+$ docfs mount
+docfs mounted at /tmp/docfs
 
-$ ls /tmp/mintfs/                      # empty (or previously-warmed domains)
-$ cat /tmp/mintfs/mintlify.com/docs/quickstart.md   # lazily resolves + fetches
+$ ls /tmp/docfs/                      # empty (or previously-warmed domains)
+$ cat /tmp/docfs/mintlify.com/docs/quickstart.md   # lazily resolves + fetches
 # Quickstart
 ...
-$ rg "agent" /tmp/mintfs/mintlify.com/docs/
-$ ls /tmp/mintfs/docs.perplexity.ai/   # any Mintlify-hosted site works
+$ rg "agent" /tmp/docfs/mintlify.com/docs/
+$ ls /tmp/docfs/docs.perplexity.ai/   # any Mintlify-hosted site works
 ```
 
 ## Install / build
 
 ```console
 $ cargo build --release
-$ ./target/release/mintfs mount
+$ ./target/release/docfs mount
 ```
 
 Requires macOS (mounts via NFSv3-over-localhost using the system
@@ -32,20 +32,20 @@ Requires macOS (mounts via NFSv3-over-localhost using the system
 
 | command | effect |
 |---|---|
-| `mintfs mount [--path DIR] [--foreground] [--cache-cap-mb N]` | start the daemon and mount |
-| `mintfs unmount` | stop the daemon and release the mount |
-| `mintfs status` | mountpoint, pid, uptime, resolved domains, cache size |
-| `mintfs sync <domain>` | force a freshness check right now |
-| `mintfs evict <domain>` | drop all cached state for a domain |
+| `docfs mount [--path DIR] [--foreground] [--cache-cap-mb N]` | start the daemon and mount |
+| `docfs unmount` | stop the daemon and release the mount |
+| `docfs status` | mountpoint, pid, uptime, resolved domains, cache size |
+| `docfs sync <domain>` | force a freshness check right now |
+| `docfs evict <domain>` | drop all cached state for a domain |
 
 ### Default mountpoint
 
-The default mountpoint is `/Volumes/mintfs`. On modern macOS `/Volumes` is
-root-owned, so when creating it fails with a permission error mintfs
-**automatically falls back to `/tmp/mintfs`** (the fallback is noted in
-`mintfs mount` output and in `mintfs status`). `--path` overrides everything.
-If you want the `/Volumes` path: `sudo mkdir /Volumes/mintfs && sudo chown
-$(whoami) /Volumes/mintfs` once, and mintfs will use it thereafter.
+The default mountpoint is `/Volumes/docfs`. On modern macOS `/Volumes` is
+root-owned, so when creating it fails with a permission error docfs
+**automatically falls back to `/tmp/docfs`** (the fallback is noted in
+`docfs mount` output and in `docfs status`). `--path` overrides everything.
+If you want the `/Volumes` path: `sudo mkdir /Volumes/docfs && sudo chown
+$(whoami) /Volumes/docfs` once, and docfs will use it thereafter.
 
 ## The resolution protocol
 
@@ -60,11 +60,11 @@ path such as `https://mintlify.com/docs`):
 4. `<root>/sitemap.xml` — per-page lastmod timestamps (not used in v0, see
    limitations).
 
-mintfs turns this into a filesystem:
+docfs turns this into a filesystem:
 
 - `lookup(root, "mintlify.com")` — if the name looks like a hostname, an
   *unresolved* domain directory is synthesized instantly, **no network**.
-  `ls /tmp/mintfs` and typo'd lookups stay free.
+  `ls /tmp/docfs` and typo'd lookups stay free.
 - Any deeper walk (a lookup or `ls` inside the domain dir) probes candidate
   site roots **shortest-prefix-first**: `https://mintlify.com/.well-known/llms.txt`,
   then `https://mintlify.com/docs/.well-known/llms.txt`, etc. (each prefix
@@ -82,7 +82,7 @@ mintfs turns this into a filesystem:
   each site root.
 - Negative caching: prefixes that don't serve llms.txt, and domains that
   404 everywhere or fail DNS/connect, are cached as misses for ~5 minutes.
-- Every request sends `User-Agent: mintfs/<version>`.
+- Every request sends `User-Agent: docfs/<version>`.
 
 ### Blocking rules
 
@@ -111,22 +111,22 @@ Content is cached keyed by `(domain, deploymentId, path)`. For each domain
 touched in the last 10 minutes, at most once every 60s the daemon re-fetches
 `<root>/.well-known/llms.txt`; if the deployment id changed the manifest is
 re-parsed and that site's tree rebuilt. Stale blobs are dropped lazily —
-mintfs keeps serving the old bytes until the per-file re-fetch replaces them.
-Untouched domains cost zero network. `mintfs sync <domain>` forces a check
+docfs keeps serving the old bytes until the per-file re-fetch replaces them.
+Untouched domains cost zero network. `docfs sync <domain>` forces a check
 immediately.
 
 **Deployment id note (deviation):** the design brief suggested reading
 `X-Served-Version` / `X-Version` / `ETag`. Live Mintlify responses (checked
 2026-07-06 against mintlify.com, docs.perplexity.ai, resend.com) carry none
-of these headers, so mintfs uses them when present and otherwise falls back
+of these headers, so docfs uses them when present and otherwise falls back
 to a hash of the llms.txt body — an equally valid whole-site generation
 marker, since any deploy that changes the manifest changes the hash. (A
 deploy that changes only page bodies but not the manifest is not detected;
-`mintfs evict <domain>` is the escape hatch.)
+`docfs evict <domain>` is the escape hatch.)
 
 ## What's cached where
 
-- `~/.cache/mintfs/mintfs.db` (respects `$XDG_CACHE_HOME`) — SQLite:
+- `~/.cache/docfs/docfs.db` (respects `$XDG_CACHE_HOME`) — SQLite:
   - `domains`: pinned site root, deployment id, raw manifest, access times;
   - `files` + `blobs`: page bodies in 4096-byte chunks keyed by
     `(domain, deployment, path)`.
@@ -134,7 +134,7 @@ deploy that changes only page bodies but not the manifest is not detected;
   on daemon start (warmed domains reappear in `ls` without network).
 - LRU eviction by domain last-access when content exceeds the cap
   (default 2 GiB, `--cache-cap-mb`).
-- `~/.cache/mintfs/logs/daemon.log`, `daemon.sock`, `daemon.pid`,
+- `~/.cache/docfs/logs/daemon.log`, `daemon.sock`, `daemon.pid`,
   `daemon.json` — daemon control plane.
 
 ## Limitations (v0)
@@ -164,7 +164,7 @@ deploy that changes only page bodies but not the manifest is not detected;
   `crates/smfs-core/`. Upstream is not published on crates.io (verified:
   `cargo add smfs-core` finds nothing), which is why the subset is vendored
   rather than depended upon. Local modifications, each marked with a
-  `mintfs addition` comment: a `VfsError::ReadOnly` (→`EROFS`) variant, and
+  `docfs addition` comment: a `VfsError::ReadOnly` (→`EROFS`) variant, and
   NFS mount options (`timeo=100,retrans=3,acregmin=1,acregmax=5` instead of
   upstream's `timeo=10,retrans=2` + defaults) so the mount tolerates
   server-side hydration latency and doesn't trust stale 0 sizes.

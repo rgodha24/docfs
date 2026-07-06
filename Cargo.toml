@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/smfs-core", "crates/mintfs"]
+members = ["crates/smfs-core", "crates/docfs"]
 
 [workspace.package]
 version = "0.1.0"

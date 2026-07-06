@@ -1,4 +1,4 @@
-//! mintfs — a read-only lazy filesystem that mounts any Mintlify-hosted docs
+//! docfs — a read-only lazy filesystem that mounts any Mintlify-hosted docs
 //! site by its public domain.
 //!
 //! Built on the vendored smfs-core vfs/mount layers. See README.md for the
@@ -13,5 +13,5 @@ pub mod manifest;
 pub mod names;
 pub mod paths;
 
-/// Version reported in `User-Agent` and `mintfs --version`.
+/// Version reported in `User-Agent` and `docfs --version`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

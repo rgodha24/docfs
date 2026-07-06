@@ -65,7 +65,7 @@ pub enum VfsError {
 
     /// Mutation attempted against a read-only filesystem (maps to `EROFS`).
     ///
-    /// mintfs addition vs upstream smfs: upstream had no read-only backend.
+    /// docfs addition vs upstream smfs: upstream had no read-only backend.
     #[error("read-only filesystem")]
     ReadOnly,
 

@@ -1,4 +1,4 @@
-//! mintfs CLI: mount / unmount / status / sync / evict, plus the hidden
+//! docfs CLI: mount / unmount / status / sync / evict, plus the hidden
 //! `daemon-inner` subcommand used for detaching.
 
 use std::path::PathBuf;
@@ -7,12 +7,12 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 
-use mintfs::daemon::{self, DaemonConfig};
-use mintfs::ipc::{self, DaemonState, Request};
-use mintfs::paths;
+use docfs::daemon::{self, DaemonConfig};
+use docfs::ipc::{self, DaemonState, Request};
+use docfs::paths;
 
 #[derive(Parser, Debug)]
-#[command(name = "mintfs", version, about = "Mount any Mintlify-hosted docs site as a read-only filesystem")]
+#[command(name = "docfs", version, about = "Mount any Mintlify-hosted docs site as a read-only filesystem")]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
@@ -20,7 +20,7 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Cmd {
-    /// Mount mintfs (default: /Volumes/mintfs, falling back to /tmp/mintfs).
+    /// Mount docfs (default: /Volumes/docfs, falling back to /tmp/docfs).
     Mount {
         /// Mountpoint override.
         #[arg(long)]
@@ -85,8 +85,8 @@ fn init_tracing() {
         .init();
 }
 
-/// Resolve the mountpoint: `--path` override, else /Volumes/mintfs with
-/// automatic /tmp/mintfs fallback.
+/// Resolve the mountpoint: `--path` override, else /Volumes/docfs with
+/// automatic /tmp/docfs fallback.
 fn resolve_mountpoint(path: Option<PathBuf>) -> Result<(PathBuf, bool)> {
     match path {
         Some(p) => {
@@ -98,7 +98,7 @@ fn resolve_mountpoint(path: Option<PathBuf>) -> Result<(PathBuf, bool)> {
             let choice = paths::resolve_default_mountpoint()?;
             if choice.fallback {
                 eprintln!(
-                    "note: /Volumes/mintfs is not writable without sudo; using {} instead",
+                    "note: /Volumes/docfs is not writable without sudo; using {} instead",
                     choice.path.display()
                 );
             }
@@ -110,7 +110,7 @@ fn resolve_mountpoint(path: Option<PathBuf>) -> Result<(PathBuf, bool)> {
 async fn cmd_mount(path: Option<PathBuf>, foreground: bool, cache_cap_mb: Option<u64>) -> Result<()> {
     let sock = paths::socket_path();
     if ipc::daemon_alive(&sock).await {
-        anyhow::bail!("mintfs is already mounted (run `mintfs status` or `mintfs unmount`)");
+        anyhow::bail!("docfs is already mounted (run `docfs status` or `docfs unmount`)");
     }
     let (mount_path, fallback) = resolve_mountpoint(path)?;
     let cache_cap = cache_cap_mb.map(|mb| mb * 1024 * 1024);
@@ -160,9 +160,9 @@ async fn cmd_mount(path: Option<PathBuf>, foreground: bool, cache_cap_mb: Option
             anyhow::bail!("daemon exited during startup ({status}). Last log lines:\n{tail}");
         }
         if paths::state_path().exists() && ipc::daemon_alive(&sock).await {
-            println!("mintfs mounted at {}", mount_path.display());
+            println!("docfs mounted at {}", mount_path.display());
             if fallback {
-                println!("(default /Volumes/mintfs unavailable without sudo; fell back to /tmp/mintfs)");
+                println!("(default /Volumes/docfs unavailable without sudo; fell back to /tmp/docfs)");
             }
             println!("try: ls {}/mintlify.com/docs/", mount_path.display());
             return Ok(());
@@ -217,7 +217,7 @@ async fn cmd_unmount() -> Result<()> {
     let deadline = Instant::now() + Duration::from_secs(15);
     while Instant::now() < deadline {
         if !sock.exists() && !paths::state_path().exists() {
-            println!("mintfs unmounted");
+            println!("docfs unmounted");
             return Ok(());
         }
         tokio::time::sleep(Duration::from_millis(200)).await;
@@ -235,7 +235,7 @@ async fn cmd_unmount() -> Result<()> {
         let _ = std::fs::remove_file(&sock);
         let _ = std::fs::remove_file(paths::state_path());
         let _ = std::fs::remove_file(paths::pid_path());
-        println!("mintfs force-unmounted");
+        println!("docfs force-unmounted");
         return Ok(());
     }
     anyhow::bail!("unmount timed out and no state file was found")
@@ -246,17 +246,17 @@ async fn cmd_status() -> Result<()> {
     let resp = match ipc::send_request(&sock, &Request::Status).await {
         Ok(r) => r,
         Err(_) => {
-            println!("mintfs: not mounted");
+            println!("docfs: not mounted");
             return Ok(());
         }
     };
     let Some(s) = resp.status else {
-        println!("mintfs: daemon answered without status ({})", resp.message);
+        println!("docfs: daemon answered without status ({})", resp.message);
         return Ok(());
     };
     println!("mountpoint : {}", s.mount_path);
     if s.mountpoint_fallback {
-        println!("             (fallback: /Volumes/mintfs not writable without sudo)");
+        println!("             (fallback: /Volumes/docfs not writable without sudo)");
     }
     println!("pid        : {}", s.pid);
     println!("uptime     : {}s", s.uptime_secs);
@@ -275,7 +275,7 @@ async fn cmd_status() -> Result<()> {
 async fn cmd_simple(req: Request) -> Result<()> {
     let resp = ipc::send_request(&paths::socket_path(), &req)
         .await
-        .context("is the mintfs daemon running? (`mintfs mount`)")?;
+        .context("is the docfs daemon running? (`docfs mount`)")?;
     if resp.ok {
         println!("{}", resp.message);
         Ok(())
@@ -290,7 +290,7 @@ async fn cmd_evict(domain: String) -> Result<()> {
         return cmd_simple(Request::Evict { domain }).await;
     }
     // No daemon: evict directly from the cache database.
-    let db = mintfs::db::Db::open(&paths::db_path())?;
+    let db = docfs::db::Db::open(&paths::db_path())?;
     db.evict_domain(&domain)?;
     println!("{domain}: evicted (daemon not running; cleared cache db directly)");
     Ok(())

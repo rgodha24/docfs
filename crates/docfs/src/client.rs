@@ -1,6 +1,6 @@
 //! HTTP client for the Mintlify docs protocol.
 //!
-//! Every request carries `User-Agent: mintfs/<version>` and follows
+//! Every request carries `User-Agent: docfs/<version>` and follows
 //! redirects (http→https, apex→www); the redirect target is treated as the
 //! same site by pinning the *final* URL.
 //!
@@ -41,7 +41,7 @@ pub struct Client {
 impl Client {
     pub fn new() -> anyhow::Result<Self> {
         let http = reqwest::Client::builder()
-            .user_agent(format!("mintfs/{}", crate::VERSION))
+            .user_agent(format!("docfs/{}", crate::VERSION))
             .connect_timeout(Duration::from_secs(5))
             .timeout(Duration::from_secs(10))
             .redirect(reqwest::redirect::Policy::limited(10))

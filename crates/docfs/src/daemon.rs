@@ -1,7 +1,7 @@
 //! Daemon runtime: mount, IPC server, freshness loop, clean shutdown.
 //!
-//! Called inline by `mintfs mount --foreground` and by the hidden
-//! `daemon-inner` subcommand that `mintfs mount` re-execs itself into
+//! Called inline by `docfs mount --foreground` and by the hidden
+//! `daemon-inner` subcommand that `docfs mount` re-execs itself into
 //! (smfs's detach pattern: spawn self, setsid in the child, pidfile,
 //! unix-socket control channel, logs under the cache dir).
 
@@ -18,7 +18,7 @@ use smfs_core::mount::{mount_fs, MountBackend, MountOpts};
 
 use crate::client::Client;
 use crate::db::Db;
-use crate::fs::MintFs;
+use crate::fs::DocFs;
 use crate::ipc::{DaemonState, DomainStatus, Request, Response, StatusInfo};
 use crate::paths;
 
@@ -38,7 +38,7 @@ pub async fn run(cfg: DaemonConfig) -> Result<()> {
     let sock_path = paths::socket_path();
     if sock_path.exists() {
         if crate::ipc::daemon_alive(&sock_path).await {
-            anyhow::bail!("another mintfs daemon is already running (see `mintfs status`)");
+            anyhow::bail!("another docfs daemon is already running (see `docfs status`)");
         }
         let _ = std::fs::remove_file(&sock_path);
     }
@@ -47,7 +47,7 @@ pub async fn run(cfg: DaemonConfig) -> Result<()> {
     let client = Client::new()?;
     #[allow(unsafe_code)]
     let (uid, gid) = unsafe { (libc::geteuid(), libc::getegid()) };
-    let fs = MintFs::new(db.clone(), client, uid, gid, cfg.cache_cap);
+    let fs = DocFs::new(db.clone(), client, uid, gid, cfg.cache_cap);
 
     match fs.warm_start() {
         Ok(domains) if !domains.is_empty() => {
@@ -60,10 +60,10 @@ pub async fn run(cfg: DaemonConfig) -> Result<()> {
     std::fs::write(paths::pid_path(), std::process::id().to_string())?;
 
     let opts = MountOpts::new(cfg.mount_path.clone(), MountBackend::default())
-        .with_fsname("mintfs".to_string())
+        .with_fsname("docfs".to_string())
         .with_ownership(uid, gid);
-    let handle = mount_fs(fs.clone(), opts).await.context("mounting mintfs")?;
-    tracing::info!(mountpoint = %cfg.mount_path.display(), "mintfs mounted");
+    let handle = mount_fs(fs.clone(), opts).await.context("mounting docfs")?;
+    tracing::info!(mountpoint = %cfg.mount_path.display(), "docfs mounted");
 
     // State file signals readiness to the parent process.
     let state = DaemonState {
@@ -169,6 +169,6 @@ pub async fn run(cfg: DaemonConfig) -> Result<()> {
     let _ = std::fs::remove_file(&sock_path);
     let _ = std::fs::remove_file(paths::pid_path());
     let _ = std::fs::remove_file(paths::state_path());
-    tracing::info!("mintfs daemon exited cleanly");
+    tracing::info!("docfs daemon exited cleanly");
     Ok(())
 }

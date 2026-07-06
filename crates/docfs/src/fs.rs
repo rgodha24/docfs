@@ -1,4 +1,4 @@
-//! `MintFs` — the lazy, read-only `FileSystem` implementation.
+//! `DocFs` — the lazy, read-only `FileSystem` implementation.
 //!
 //! ## Structure
 //!
@@ -237,9 +237,9 @@ fn attr_of(node: &Node, uid: u32, gid: u32) -> FileAttr {
     }
 }
 
-// ─── MintFs ─────────────────────────────────────────────────────────────────
+// ─── DocFs ─────────────────────────────────────────────────────────────────
 
-pub struct MintFs {
+pub struct DocFs {
     tree: RwLock<Tree>,
     db: Arc<Db>,
     client: Client,
@@ -260,16 +260,16 @@ pub struct MintFs {
     hydration_sem: Arc<tokio::sync::Semaphore>,
     /// Cached total content bytes (for statfs / status).
     total_bytes: AtomicU64,
-    self_weak: Weak<MintFs>,
+    self_weak: Weak<DocFs>,
 }
 
-impl std::fmt::Debug for MintFs {
+impl std::fmt::Debug for DocFs {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("MintFs").finish_non_exhaustive()
+        f.debug_struct("DocFs").finish_non_exhaustive()
     }
 }
 
-impl MintFs {
+impl DocFs {
     pub fn new(db: Arc<Db>, client: Client, uid: u32, gid: u32, cache_cap: Option<u64>) -> Arc<Self> {
         let total = db.total_cache_size().unwrap_or(0);
         Arc::new_cyclic(|weak| Self {
@@ -304,7 +304,7 @@ impl MintFs {
         Ok(names)
     }
 
-    /// Domains currently resolved, with page counts (for `mintfs status`).
+    /// Domains currently resolved, with page counts (for `docfs status`).
     pub fn resolved_domains(&self) -> Vec<(String, usize)> {
         let t = self.tree.read();
         let mut out = Vec::new();
@@ -814,7 +814,7 @@ impl MintFs {
 // ─── FileSystem impl ────────────────────────────────────────────────────────
 
 #[async_trait]
-impl FileSystem for MintFs {
+impl FileSystem for DocFs {
     async fn lookup(&self, parent_ino: u64, name: &str) -> VfsResult<Option<FileAttr>> {
         // Fast path: existing child.
         enum Next {
@@ -1237,12 +1237,12 @@ mod tests {
     use super::*;
     use smfs_core::vfs::File as _;
 
-    fn test_fs() -> Arc<MintFs> {
+    fn test_fs() -> Arc<DocFs> {
         let db = Arc::new(Db::open_in_memory().unwrap());
-        MintFs::new(db, Client::new().unwrap(), 501, 20, None)
+        DocFs::new(db, Client::new().unwrap(), 501, 20, None)
     }
 
-    fn install(fs: &MintFs, domain: &str, site_root: &str, fs_prefix: &str, body: &str) {
+    fn install(fs: &DocFs, domain: &str, site_root: &str, fs_prefix: &str, body: &str) {
         let m = manifest::parse(body).expect("manifest parses");
         let row = DomainRow {
             domain: domain.into(),
@@ -1266,7 +1266,7 @@ mod tests {
 - [Collide dir](https://www.example.com/docs/foo/bar.md)\n\
 - [External](https://other.com/docs/x.md)\n";
 
-    async fn walk(fs: &MintFs, path: &[&str]) -> Option<FileAttr> {
+    async fn walk(fs: &DocFs, path: &[&str]) -> Option<FileAttr> {
         let mut ino = ROOT_INO;
         let mut attr = None;
         for comp in path {
@@ -1377,11 +1377,11 @@ mod tests {
     async fn warm_start_rebuilds_from_db() {
         let db = Arc::new(Db::open_in_memory().unwrap());
         {
-            let fs = MintFs::new(db.clone(), Client::new().unwrap(), 501, 20, None);
+            let fs = DocFs::new(db.clone(), Client::new().unwrap(), 501, 20, None);
             install(&fs, "example.com", "https://www.example.com/docs", "docs", BODY);
         }
         // second instance over the same db: warm start restores the tree
-        let fs2 = MintFs::new(db, Client::new().unwrap(), 501, 20, None);
+        let fs2 = DocFs::new(db, Client::new().unwrap(), 501, 20, None);
         let warmed = fs2.warm_start().unwrap();
         assert_eq!(warmed, vec!["example.com".to_string()]);
         assert!(walk(&fs2, &["example.com", "docs", "quickstart.md"]).await.is_some());
