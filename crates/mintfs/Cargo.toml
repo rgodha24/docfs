@@ -1,0 +1,31 @@
+[package]
+name = "mintfs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Read-only lazy filesystem that mounts any Mintlify-hosted docs site by domain"
+
+[[bin]]
+name = "mintfs"
+path = "src/main.rs"
+
+[dependencies]
+smfs-core = { workspace = true }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+clap = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+parking_lot = { workspace = true }
+libc = { workspace = true }
+reqwest = { workspace = true }
+rusqlite = { workspace = true }
+directories = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"

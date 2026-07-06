@@ -1,0 +1,38 @@
+# Vendored subset of smfs-core (https://github.com/supermemoryai/smfs), MIT.
+# Contains only the generic pieces mintfs needs: the vfs traits/types and the
+# FUSE/NFS mount adapters. The Supermemory API client, cache, sync engine, and
+# daemon plumbing from upstream are NOT included. See the repository README for
+# attribution and the reason this is vendored rather than a crates.io dep
+# (smfs-core is not published on crates.io).
+
+[package]
+name = "smfs-core"
+version = "0.0.5"
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+description = "Vendored subset of smfs-core: VFS trait + FUSE/NFS mount adapters"
+
+[lib]
+name = "smfs_core"
+path = "src/lib.rs"
+
+[dependencies]
+tokio = { workspace = true }
+async-trait = { workspace = true }
+futures = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+parking_lot = { workspace = true }
+libc = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+nfsserve = { workspace = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+fuser = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"
+tracing-subscriber = { workspace = true }
