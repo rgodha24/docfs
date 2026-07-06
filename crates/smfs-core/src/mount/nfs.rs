@@ -535,12 +535,17 @@ fn nfs_mount_command(port: u16, mountpoint: &Path) -> anyhow::Result<()> {
     use anyhow::Context;
     use std::process::Command;
 
-    // mintfs addition vs upstream smfs: short attribute-cache lifetimes
-    // (acregmin/acregmax). mintfs reports size 0 for not-yet-hydrated files
-    // and corrects it after hydration; a long client-side attribute cache
-    // would keep serving the stale 0 size and suppress READs.
+    // mintfs additions vs upstream smfs (which used timeo=10,retrans=2 and
+    // default attribute caching):
+    // - timeo=100 (10s) + retrans=3: server-side operations legitimately
+    //   block on network hydration for up to ~10s; upstream's 1s soft
+    //   timeout made cold parallel reads (e.g. `rg` over a cold tree) fail
+    //   with ETIMEDOUT.
+    // - acregmin=1,acregmax=5: mintfs reports size 0 for not-yet-hydrated
+    //   files and corrects it after hydration; a long client-side attribute
+    //   cache would keep serving the stale 0 size and suppress READs.
     let options = format!(
-        "locallocks,vers=3,tcp,port={port},mountport={port},soft,timeo=10,retrans=2,acregmin=1,acregmax=5"
+        "locallocks,vers=3,tcp,port={port},mountport={port},soft,timeo=100,retrans=3,acregmin=1,acregmax=5"
     );
     let output = Command::new("/sbin/mount_nfs")
         .arg("-o")

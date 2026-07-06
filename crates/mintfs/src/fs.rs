@@ -284,7 +284,7 @@ impl MintFs {
             neg: Mutex::new(HashMap::new()),
             file_neg: Mutex::new(HashMap::new()),
             touch_throttle: Mutex::new(HashMap::new()),
-            hydration_sem: Arc::new(tokio::sync::Semaphore::new(4)),
+            hydration_sem: Arc::new(tokio::sync::Semaphore::new(8)),
             total_bytes: AtomicU64::new(total),
             self_weak: weak.clone(),
         })
@@ -777,18 +777,29 @@ impl MintFs {
         }
     }
 
-    /// Drop a domain entirely (tree + cache). It re-resolves on next touch.
+    /// Drop a domain's cached state. It re-resolves on next touch.
+    ///
+    /// The domain *node* (and its inode) is kept and flipped back to
+    /// unresolved rather than removed: NFS clients cache the inode from
+    /// earlier lookups, and removing it would leave them with a stale
+    /// handle they never re-lookup.
     pub fn evict_domain(&self, domain: &str) -> anyhow::Result<()> {
         {
             let mut t = self.tree.write();
-            if let Some(info) = t.domains.remove(domain) {
-                t.remove_subtree(info.domain_ino);
-            } else if let Some(&ino) = t
+            t.domains.remove(domain);
+            if let Some(&ino) = t
                 .nodes
                 .get(&ROOT_INO)
                 .and_then(|r| r.children.get(domain))
             {
-                t.remove_subtree(ino);
+                t.clear_children(ino);
+                if let Some(n) = t.nodes.get_mut(&ino) {
+                    n.kind = Kind::Domain {
+                        domain: domain.to_string(),
+                        resolved: false,
+                    };
+                    n.mtime = Timestamp::now();
+                }
             }
         }
         self.db.evict_domain(domain)?;
